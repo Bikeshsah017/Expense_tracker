@@ -1,6 +1,6 @@
 # Expense Tracker
 
-A full-stack expense tracking application built with the MERN stack (MongoDB, Express, React, Node.js) that helps users manage their income and expenses with visualization tools and reporting features.
+A full-stack expense tracking application built with the MERN stack (MongoDB, Express, React, Node.js) that helps users manage their income and expenses with visualization tools and reporting features
 
 
 ## Features
