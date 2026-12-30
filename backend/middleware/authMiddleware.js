@@ -2,18 +2,20 @@ const jwt = require("jsonwebtoken");
 const User = require("../model/user.model");
 
 exports.protect = async (req, res, next) => {
-    const token = req.headers.authorization?.split(" ")[1];
-    if (!token)
-        return res.status(401).json({ message: "Not authorized, no token." });
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_TOKEN);
-        req.user = await User.findById(decoded.id).select("-password");
-
-        if (!req.user) {
-            return res.status(401).json({ message: "User not found" });
-        }
-        next();
-    } catch (error) {
-        res.status(401).json({ message: "Not authorized, token failed." });
-    }
-}
+  const token = req.get("authorization")?.split(" ")[1] ||
+    req.headers.cookie?.match(/(?:^|;\s*)finora=([^;]+)/)?.[1];
+  let claims;
+  try {
+    claims = jwt.verify(token, process.env.JWT_TOKEN);
+  } catch {
+    return res.status(401).json({ message: "Please sign in again." });
+  }
+  try {
+    req.user = await User.findById(claims.id).select("-password");
+    if (!req.user) return res.status(401).json({ message: "Account not found." });
+    req.expires = claims.exp * 1000;
+    next();
+  } catch (err) {
+    next(err);
+  }
+};

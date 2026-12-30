@@ -1,58 +1,40 @@
-import React from 'react'
-import { BrowserRouter as Router } from "react-router-dom";
-import { Routes, Route, Navigate } from "react-router-dom";
-import Login from "./page/Auth/Login";
-import SignUp from "./page/Auth/SignUp";
-import ForgetPassword from "./page/Auth/ForgetPassword.jsx";
-import ResetPassword from "./page/Auth/ResetPassword.jsx";
-import Home from "./page/Dashboard/Home";
-import Expense from "./page/Dashboard/Expense";
-import Income from "./page/Dashboard/Income"
-import RecentTransactions from "./page/Dashboard/RecentTransactions.jsx";
-import UserProvider from './context/UserContext';
-import { Toaster } from 'react-hot-toast';
-import TestPDF from './components/TestPDF.jsx';
+import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
+import api from './utils/axiosInstance'
+import Home from './page/Dashboard/Home'
+import Auth from './page/Auth/Auth'
 
-function App() {
-  return (
-    <UserProvider>
-      <div>
-        <Router>
-          <Routes>
-            <Route path='/' element={ <Root/>}  />
-            <Route path='login' exact element={<Login />} />
-            <Route path='signup' exact element={<SignUp />} />
-            <Route path='forgot-password' exact element={<ForgetPassword />} />
-            <Route path='reset-password/:token' exact element={<ResetPassword />} />
-            <Route path='dashboard' exact element={ <Home />}  />
-            <Route path='income' exact element={ <Income/>}  />
-            <Route path='expense' exact element={<Expense />} />
-            <Route path='transactions' exact element={<RecentTransactions />} />
-            <Route path='test-pdf' exact element={<TestPDF />} />
-          </Routes>
-        </Router>
-      </div>
-      <Toaster 
-        toastOptions={{
-          className: "",
-          style: { fontSize: '13px' },
-        }}
-      />
-    </UserProvider>
-  )
+let session
+async function loadSession() {
+  try {
+    return await api.get('/auth/getUser')
+  } catch (err) {
+    if (err.response?.status !== 401) throw err
+    if (localStorage.getItem('signed-in')) return null
+    return api.post('/auth/demo')
+  }
 }
 
-export default App
+function Workspace() {
+  const [user, setUser] = useState()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    session ??= loadSession()
+    session.then(setUser).catch(err => setError(err.message))
+  }, [])
+  if (error) return <main className="center">{error}<button className="primary" onClick={() => location.reload()}>Retry</button></main>
+  if (user === undefined) return <main className="center"><img width="48" src="/finora.svg" alt="Loading Finora" /></main>
+  return user ? <Home user={user} /> : <Navigate to="/login" replace />
+}
 
-
-const Root = () => {
-  // check if token exists in localStorage
-  const isAuthenticated = !!localStorage.getItem("token");
-
-  // Redirect to dashboard if isAuthenticated, otherwise Navigate to login
-  return isAuthenticated ? (
-    <Navigate to="/dashboard" />
-  ) : (
-    <Navigate to = "/login" />
-  )
+export default function App() {
+  return <BrowserRouter>
+    <Toaster position="bottom-center"/>
+    <Routes>
+      <Route path="/login" element={<Auth key="login" />} />
+      <Route path="/signup" element={<Auth key="signup" signup />} />
+      <Route path="*" element={<Workspace />} />
+    </Routes>
+  </BrowserRouter>
 }
